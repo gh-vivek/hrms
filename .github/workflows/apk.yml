@@ -22,16 +22,18 @@ jobs:
             zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake \
             libffi-dev libssl-dev ccache
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Install stable Android build tools
+      - name: Prepare preinstalled Android SDK
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          echo "SDK at: $ANDROID_HOME"
+          sudo chown -R "$USER" "$ANDROID_HOME"
+          SDKM=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -path "*bin*" | head -n 1)
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
+          "$SDKM" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          ls "$ANDROID_HOME/build-tools"
 
       - name: Point Buildozer at this SDK
-        run: |
-          sed -i "/^\[app\]/a android.sdk_path = $ANDROID_HOME" mobile/buildozer.spec
+        run: sed -i "/^\[app\]/a android.sdk_path = $ANDROID_HOME" mobile/buildozer.spec
 
       - name: Install Buildozer
         run: pip install buildozer cython==0.29.36 virtualenv
@@ -44,4 +46,3 @@ jobs:
         with:
           name: hrms-apk
           path: mobile/bin/*.apk
-          
