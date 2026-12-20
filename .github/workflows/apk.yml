@@ -22,6 +22,17 @@ jobs:
             zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake \
             libffi-dev libssl-dev ccache
 
+      - uses: android-actions/setup-android@v3
+
+      - name: Install stable Android build tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+
+      - name: Point Buildozer at this SDK
+        run: |
+          sed -i "/^\[app\]/a android.sdk_path = $ANDROID_HOME" mobile/buildozer.spec
+
       - name: Install Buildozer
         run: pip install buildozer cython==0.29.36 virtualenv
 
@@ -33,3 +44,4 @@ jobs:
         with:
           name: hrms-apk
           path: mobile/bin/*.apk
+          
