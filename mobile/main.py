@@ -1,4 +1,4 @@
-import os
+﻿import os
 import threading
 from datetime import date
 
@@ -114,7 +114,7 @@ class LoginScreen(Page):
     def submit(self):
         a = self.app
         a.api.base = self.server.text.strip().rstrip("/")
-        a.run(lambda: a.api.login(self.email.text.strip(), self.pw.text), a.on_login)
+        a.bg(lambda: a.api.login(self.email.text.strip(), self.pw.text), a.on_login)
 
 
 class EmpHome(Page):
@@ -124,10 +124,10 @@ class EmpHome(Page):
     def on_leave(self, *a): self.ev.cancel()
 
     def refresh(self):
-        self.app.run(lambda: self.app.api.get("/attendance/today/"), self.render)
+        self.app.bg(lambda: self.app.api.get("/attendance/today/"), self.render)
 
     def act(self, what):
-        self.app.run(lambda: self.app.api.post(f"/attendance/{what}/"), lambda r: (toast("Done"), self.refresh()))
+        self.app.bg(lambda: self.app.api.post(f"/attendance/{what}/"), lambda r: (toast("Done"), self.refresh()))
 
     def render(self, d):
         sh, st, a = d["shift"], d["state"], d["attendance"]
@@ -176,7 +176,7 @@ class HistoryScreen(Page):
 
     def refresh(self):
         m = self.month.strftime("%Y-%m")
-        self.app.run(lambda: self.app.api.get("/attendance/history/", month=m), self.render)
+        self.app.bg(lambda: self.app.api.get("/attendance/history/", month=m), self.render)
 
     def render(self, d):
         row = MDBoxLayout(size_hint_y=None, height=dp(44))
@@ -200,7 +200,7 @@ class RequestsScreen(Page):
     title = "Requests"
 
     def refresh(self):
-        self.app.run(lambda: self.app.api.get("/requests/"), self.render)
+        self.app.bg(lambda: self.app.api.get("/requests/"), self.render)
 
     def render(self, d):
         hr = self.app.api.user["role"] == "HR"
@@ -238,7 +238,7 @@ class RegularizeScreen(Page):
 
     def submit(self):
         ap = self.app
-        ap.run(lambda: ap.api.post("/requests/", attendance=self.item["id"], reason=self.reason.text),
+        ap.bg(lambda: ap.api.post("/requests/", attendance=self.item["id"], reason=self.reason.text),
                lambda r: (toast("Request submitted"), ap.go("requests")))
 
 
@@ -257,7 +257,7 @@ class ReviewScreen(Page):
 
     def decide(self, dec):
         ap = self.app
-        ap.run(lambda: ap.api.post(f"/requests/{self.req['id']}/decide/", decision=dec, remarks=self.remarks.text),
+        ap.bg(lambda: ap.api.post(f"/requests/{self.req['id']}/decide/", decision=dec, remarks=self.remarks.text),
                lambda r: (toast(f"Request {dec.lower()}"), ap.go("requests")))
 
 
@@ -265,7 +265,7 @@ class ProfileScreen(Page):
     title = "Profile"
 
     def refresh(self):
-        self.app.run(lambda: self.app.api.get("/notifications/"), self.render)
+        self.app.bg(lambda: self.app.api.get("/notifications/"), self.render)
 
     def render(self, notes):
         u = self.app.api.user
@@ -280,7 +280,7 @@ class HRHome(Page):
     title = "HR Dashboard"
 
     def refresh(self):
-        self.app.run(lambda: self.app.api.get("/dashboard/"), self.render)
+        self.app.bg(lambda: self.app.api.get("/dashboard/"), self.render)
 
     def render(self, d):
         p = d["pct"]
@@ -303,10 +303,10 @@ class StaffScreen(Page):
     q = ""
 
     def refresh(self):
-        self.app.run(lambda: self.app.api.get("/employees/", q=StaffScreen.q), self.render)
+        self.app.bg(lambda: self.app.api.get("/employees/", q=StaffScreen.q), self.render)
 
     def toggle(self, e):
-        self.app.run(lambda: self.app.api.patch(f"/employees/{e['id']}/", active=not e["active"]),
+        self.app.bg(lambda: self.app.api.patch(f"/employees/{e['id']}/", active=not e["active"]),
                      lambda r: self.refresh())
 
     def render(self, d):
@@ -331,7 +331,7 @@ class ShiftsScreen(Page):
     title = "Manage shifts"
 
     def refresh(self):
-        self.app.run(lambda: self.app.api.get("/shifts/"), self.render)
+        self.app.bg(lambda: self.app.api.get("/shifts/"), self.render)
 
     def render(self, rows):
         w = [card(L(s["name"], "Subtitle1"), L(f"{s['start']} – {s['end']}"),
@@ -346,7 +346,7 @@ class ReportsScreen(Page):
     month = date.today().strftime("%Y-%m")
 
     def refresh(self):
-        self.app.run(lambda: self.app.api.get("/reports/", month=ReportsScreen.month), self.render)
+        self.app.bg(lambda: self.app.api.get("/reports/", month=ReportsScreen.month), self.render)
 
     def render(self, d):
         self.m = MDTextField(hint_text="Month (YYYY-MM)", text=d["month"])
@@ -383,7 +383,7 @@ class ReportsScreen(Page):
                 open(path, "wb").write(data)
             return path
 
-        ap.run(work, lambda p: toast(f"Saved: {p}"))
+        ap.bg(work, lambda p: toast(f"Saved: {p}"))
 
 
 class FormScreen(Page):
@@ -406,7 +406,7 @@ class FormScreen(Page):
     def submit(self):
         vals = {k: (dict(f["choices"])[i.text] if f.get("choices") else i.text.strip())
                 for k, (i, f) in self.inputs.items()}
-        self.app.run(lambda: self.spec["call"](vals), lambda r: (toast("Saved"), self.app.go(self.spec["back"])))
+        self.app.bg(lambda: self.spec["call"](vals), lambda r: (toast("Saved"), self.app.go(self.spec["back"])))
 
 
 class HRMSApp(MDApp):
@@ -427,7 +427,7 @@ class HRMSApp(MDApp):
 
     def go(self, name): self.sm.current = name
 
-    def run(self, fn, cb=None):
+    def bg(self, fn, cb=None):
         """Run a network call off the UI thread; callbacks return on the Kivy thread."""
         def worker():
             try:
@@ -490,8 +490,9 @@ class HRMSApp(MDApp):
                         dict(key="start_date", label="From (YYYY-MM-DD)", default=date.today().isoformat()),
                         dict(key="end_date", label="To (YYYY-MM-DD)", default=f"{date.today().year}-12-31")],
                 call=lambda v: self.api.post("/assignments/", **v)))
-        self.run(lambda: (self.api.get("/employees/"), self.api.get("/shifts/")), go)
+        self.bg(lambda: (self.api.get("/employees/"), self.api.get("/shifts/")), go)
 
 
 if __name__ == "__main__":
     HRMSApp().run()
+
