@@ -30,11 +30,15 @@ jobs:
           echo "sdkmanager: $SDKM"
           yes | "$SDKM" --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
           "$SDKM" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
-          ls "$ANDROID_HOME/build-tools"
-
+          mkdir -p "$ANDROID_HOME/tools/bin"
+          ln -sf "$SDKM" "$ANDROID_HOME/tools/bin/sdkmanager"
+          ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/tools/bin"
+          
       - name: Point Buildozer at this SDK
-        run: sed -i "/^\[app\]/a android.sdk_path = $ANDROID_HOME" mobile/buildozer.spec
-
+        run: |
+          sed -i "/^\[app\]/a android.sdk_path = $ANDROID_HOME" mobile/buildozer.spec
+          sed -i "/^\[app\]/a android.skip_update = True" mobile/buildozer.spec
+          
       - name: Install Buildozer
         run: pip install buildozer cython==0.29.36 virtualenv
 
